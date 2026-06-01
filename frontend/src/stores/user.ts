@@ -2,24 +2,49 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import type { User } from '../types'
 
-export const useUserStore = defineStore('user', () => {
-  const userId = ref<number | null>(null)
-  const userInfo = ref<User | null>(null)
-
-  function init() {
-    const stored = localStorage.getItem('userId')
-    if (stored) {
-      userId.value = Number(stored)
-    }
-    const storedInfo = localStorage.getItem('userInfo')
-    if (storedInfo) {
-      userInfo.value = JSON.parse(storedInfo)
-    }
+function parseStoredUser(): User | null {
+  const raw = localStorage.getItem('userInfo')
+  if (!raw) {
+    return null
   }
 
-  function setUser(user: User) {
+  try {
+    return JSON.parse(raw) as User
+  } catch {
+    localStorage.removeItem('userInfo')
+    return null
+  }
+}
+
+function parseStoredUserId(): number | null {
+  const raw = localStorage.getItem('userId')
+  if (!raw) {
+    return null
+  }
+
+  const value = Number(raw)
+  return Number.isNaN(value) ? null : value
+}
+
+export const useUserStore = defineStore('user', () => {
+  const userId = ref<number | null>(parseStoredUserId())
+  const userInfo = ref<User | null>(parseStoredUser())
+
+  function loadFromLocalStorage() {
+    userId.value = parseStoredUserId()
+    userInfo.value = parseStoredUser()
+  }
+
+  function login(user: User) {
     userId.value = user.id
     userInfo.value = user
+    localStorage.setItem('userId', String(user.id))
+    localStorage.setItem('userInfo', JSON.stringify(user))
+  }
+
+  function updateUser(user: User) {
+    userInfo.value = user
+    userId.value = user.id
     localStorage.setItem('userId', String(user.id))
     localStorage.setItem('userInfo', JSON.stringify(user))
   }
@@ -31,7 +56,12 @@ export const useUserStore = defineStore('user', () => {
     localStorage.removeItem('userInfo')
   }
 
-  init()
-
-  return { userId, userInfo, setUser, logout }
+  return {
+    userId,
+    userInfo,
+    loadFromLocalStorage,
+    login,
+    updateUser,
+    logout,
+  }
 })

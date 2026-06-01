@@ -1,188 +1,302 @@
 <template>
-  <div class="report-page">
-    <!-- 用户报告概览 -->
-    <el-card style="margin-bottom: 20px">
-      <template #header>
-        <span>📊 用户训练报告</span>
-      </template>
+  <div class="page-shell">
+    <div class="page-hero">
+      <div>
+        <el-tag type="danger">Training Report</el-tag>
+        <h1>训练报告中心</h1>
+        <p>查看用户综合报告、训练历史以及每次训练的关键指标变化趋势。</p>
+      </div>
+      <el-button @click="loadData">刷新报告</el-button>
+    </div>
 
-      <template v-if="report">
-        <el-row :gutter="20">
-          <el-col :span="6">
-            <div class="report-stat">
-              <div class="stat-num">{{ report.statistics?.totalSessions || 0 }}</div>
-              <div class="stat-text">总训练次数</div>
-            </div>
-          </el-col>
-          <el-col :span="6">
-            <div class="report-stat">
-              <div class="stat-num">{{ ((report.statistics?.avgHitRate || 0) * 100).toFixed(1) }}%</div>
-              <div class="stat-text">平均命中率</div>
-            </div>
-          </el-col>
-          <el-col :span="6">
-            <div class="report-stat">
-              <div class="stat-num">{{ report.statistics?.avgReactionTimeMs || 0 }}ms</div>
-              <div class="stat-text">平均反应时间</div>
-            </div>
-          </el-col>
-          <el-col :span="6">
-            <div class="report-stat">
-              <div class="stat-num">{{ report.profile?.overallScore || '--' }}</div>
-              <div class="stat-text">综合评分</div>
-            </div>
-          </el-col>
-        </el-row>
+    <el-row :gutter="20">
+      <el-col :xs="24" :lg="8">
+        <el-card class="summary-card">
+          <span class="summary-label">用户</span>
+          <strong>{{ report?.user?.nickname || report?.user?.username || '-' }}</strong>
+          <small>{{ report?.user?.disabilityType || '未填写障碍类型' }}</small>
+        </el-card>
+      </el-col>
+      <el-col :xs="24" :lg="8">
+        <el-card class="summary-card">
+          <span class="summary-label">综合评分</span>
+          <strong>{{ report?.profile?.overallScore ?? 0 }}</strong>
+          <small>来自最新用户画像</small>
+        </el-card>
+      </el-col>
+      <el-col :xs="24" :lg="8">
+        <el-card class="summary-card">
+          <span class="summary-label">累计训练时长</span>
+          <strong>{{ formatDuration(report?.statistics?.totalTrainingTimeMs ?? 0) }}</strong>
+          <small>累计训练投入</small>
+        </el-card>
+      </el-col>
+    </el-row>
 
-        <el-divider />
-
-        <!-- 当前配置 -->
-        <h4>当前辅助配置</h4>
-        <template v-if="report.currentConfig">
-          <el-descriptions :column="4" border size="small">
-            <el-descriptions-item label="配置名">{{ report.currentConfig.configName }}</el-descriptions-item>
-            <el-descriptions-item label="鼠标平滑">{{ report.currentConfig.mouseSmoothing }}</el-descriptions-item>
-            <el-descriptions-item label="抖动过滤">{{ report.currentConfig.tremorFilter }}</el-descriptions-item>
-            <el-descriptions-item label="过冲阻尼">{{ report.currentConfig.overshootDamping }}</el-descriptions-item>
+    <el-row :gutter="20">
+      <el-col :xs="24" :lg="10">
+        <el-card>
+          <template #header>
+            <div class="section-header">
+              <span>综合总结</span>
+              <span class="section-tip">用户级报告</span>
+            </div>
+          </template>
+          <el-descriptions :column="1" border>
+            <el-descriptions-item label="平均命中率">
+              {{ formatPercent(report?.statistics?.avgHitRate ?? 0) }}
+            </el-descriptions-item>
+            <el-descriptions-item label="平均反应时间">
+              {{ report?.statistics?.avgReactionTimeMs ?? 0 }} ms
+            </el-descriptions-item>
+            <el-descriptions-item label="当前配置">
+              {{ report?.currentConfig?.configName || '暂无启用配置' }}
+            </el-descriptions-item>
+            <el-descriptions-item label="建议">
+              {{ report?.profile?.recommendation || '继续记录更多训练数据。' }}
+            </el-descriptions-item>
           </el-descriptions>
-        </template>
-        <p v-else style="color: #909399">暂未启用辅助配置</p>
+        </el-card>
+      </el-col>
+
+      <el-col :xs="24" :lg="14">
+        <el-card>
+          <template #header>
+            <div class="section-header">
+              <span>关键指标对比</span>
+              <span class="section-tip">最近 {{ comparisonRows.length }} 次训练</span>
+            </div>
+          </template>
+          <el-table :data="comparisonRows" size="small" empty-text="暂无训练历史">
+            <el-table-column prop="createTime" label="时间" min-width="160" />
+            <el-table-column label="模式" min-width="120">
+              <template #default="scope">{{ modeLabelMap[scope.row.sessionType] || scope.row.sessionType }}</template>
+            </el-table-column>
+            <el-table-column label="命中率" min-width="100">
+              <template #default="scope">{{ formatPercent(scope.row.hitRate) }}</template>
+            </el-table-column>
+            <el-table-column prop="avgReactionTimeMs" label="反应(ms)" min-width="110" />
+            <el-table-column prop="tremorScore" label="手抖评分" min-width="100" />
+          </el-table>
+        </el-card>
+      </el-col>
+    </el-row>
+
+    <el-card>
+      <template #header>
+        <div class="section-header">
+          <span>训练历史</span>
+          <span class="section-tip">点击查看单次训练详情</span>
+        </div>
       </template>
 
-      <el-empty v-else description="暂无报告数据" />
-    </el-card>
-
-    <!-- 训练历史 -->
-    <el-card>
-      <template #header><span>训练历史记录</span></template>
-      <el-table :data="sessions" stripe @row-click="showSessionDetail">
-        <el-table-column prop="id" label="ID" width="80" />
-        <el-table-column label="类型" width="120">
-          <template #default="{ row }">
-            {{ typeMap[row.sessionType] || row.sessionType }}
-          </template>
+      <el-table :data="sessions" @row-click="openSessionDetail" style="cursor: pointer" empty-text="暂无训练记录">
+        <el-table-column prop="createTime" label="时间" min-width="170" />
+        <el-table-column label="模式" min-width="130">
+          <template #default="scope">{{ modeLabelMap[scope.row.sessionType] || scope.row.sessionType }}</template>
         </el-table-column>
-        <el-table-column label="命中率" width="100">
-          <template #default="{ row }">
-            {{ (row.hitRate * 100).toFixed(1) }}%
-          </template>
+        <el-table-column label="命中率" min-width="100">
+          <template #default="scope">{{ formatPercent(scope.row.hitRate) }}</template>
         </el-table-column>
-        <el-table-column prop="avgReactionTimeMs" label="反应时间(ms)" width="120" />
-        <el-table-column prop="overshootCount" label="过冲" width="80" />
-        <el-table-column prop="tremorScore" label="抖动" width="80" />
-        <el-table-column prop="totalShots" label="射击数" width="80" />
-        <el-table-column prop="totalHits" label="命中数" width="80" />
-        <el-table-column prop="createTime" label="时间" width="180" />
+        <el-table-column prop="avgReactionTimeMs" label="平均反应(ms)" min-width="130" />
+        <el-table-column prop="overshootCount" label="过冲次数" min-width="100" />
+        <el-table-column prop="tremorScore" label="手抖评分" min-width="100" />
       </el-table>
 
-      <div class="pagination">
+      <div class="pagination-wrap">
         <el-pagination
           v-model:current-page="pageNum"
           v-model:page-size="pageSize"
-          :total="total"
           layout="total, prev, pager, next"
+          :total="total"
           @current-change="loadSessions"
         />
       </div>
     </el-card>
 
-    <!-- 单次训练详情 -->
-    <el-dialog v-model="detailVisible" title="训练详情" width="600px">
-      <template v-if="selectedSession">
+    <el-dialog v-model="detailVisible" title="单次训练详情" width="700px">
+      <el-empty v-if="!sessionDetail" description="暂无详情数据" />
+      <div v-else class="detail-grid">
         <el-descriptions :column="2" border>
-          <el-descriptions-item label="训练类型">{{ typeMap[selectedSession.sessionType] || selectedSession.sessionType }}</el-descriptions-item>
-          <el-descriptions-item label="持续时间">{{ (selectedSession.durationMs / 1000).toFixed(0) }}秒</el-descriptions-item>
-          <el-descriptions-item label="命中率">{{ (selectedSession.hitRate * 100).toFixed(1) }}%</el-descriptions-item>
-          <el-descriptions-item label="总射击/命中">{{ selectedSession.totalShots }} / {{ selectedSession.totalHits }}</el-descriptions-item>
-          <el-descriptions-item label="平均反应时间">{{ selectedSession.avgReactionTimeMs }}ms</el-descriptions-item>
-          <el-descriptions-item label="平均点击偏移">{{ selectedSession.avgClickOffset }}px</el-descriptions-item>
-          <el-descriptions-item label="过冲次数">{{ selectedSession.overshootCount }}</el-descriptions-item>
-          <el-descriptions-item label="抖动评分">{{ selectedSession.tremorScore }}</el-descriptions-item>
-          <el-descriptions-item label="疲劳评分">{{ selectedSession.fatigueScore }}</el-descriptions-item>
-          <el-descriptions-item label="训练时间">{{ selectedSession.createTime }}</el-descriptions-item>
+          <el-descriptions-item label="模式">
+            {{ modeLabelMap[sessionDetail.session.sessionType] || sessionDetail.session.sessionType }}
+          </el-descriptions-item>
+          <el-descriptions-item label="命中率">
+            {{ formatPercent(sessionDetail.session.hitRate) }}
+          </el-descriptions-item>
+          <el-descriptions-item label="平均偏移">
+            {{ sessionDetail.session.avgClickOffset }} px
+          </el-descriptions-item>
+          <el-descriptions-item label="平均反应">
+            {{ sessionDetail.session.avgReactionTimeMs }} ms
+          </el-descriptions-item>
+          <el-descriptions-item label="过冲次数">
+            {{ sessionDetail.session.overshootCount }}
+          </el-descriptions-item>
+          <el-descriptions-item label="疲劳评分">
+            {{ sessionDetail.session.fatigueScore }}
+          </el-descriptions-item>
         </el-descriptions>
-      </template>
+
+        <el-alert
+          type="info"
+          show-icon
+          :closable="false"
+          :description="sessionDetail.profile?.recommendation || '继续维持均衡训练节奏。'"
+        />
+      </div>
     </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
-import { getUserReport } from '../api/report'
+import { computed, onMounted, ref } from 'vue'
 import { getSessionPage } from '../api/training'
+import { getSessionReport, getUserReport } from '../api/report'
 import { useUserStore } from '../stores/user'
-import type { UserReport, TrainingSession } from '../types'
+import type { SessionReport, TrainingSession, UserReport } from '../types'
 
 const userStore = useUserStore()
-
 const report = ref<UserReport | null>(null)
 const sessions = ref<TrainingSession[]>([])
-const pageNum = ref(1)
-const pageSize = ref(10)
 const total = ref(0)
+const pageNum = ref(1)
+const pageSize = ref(8)
 const detailVisible = ref(false)
-const selectedSession = ref<TrainingSession | null>(null)
+const sessionDetail = ref<SessionReport | null>(null)
 
-const typeMap: Record<string, string> = {
-  static_click: '静态目标',
-  moving_click: '移动目标',
-  tracking: '准星跟随',
-  reaction: '反应测试',
+const modeLabelMap: Record<string, string> = {
+  static_click: 'Static Target',
+  moving_click: 'Moving Target',
+  tracking: 'Tracking',
+  reaction: 'Reaction Test',
 }
 
-async function loadReport() {
-  if (!userStore.userId) return
+const comparisonRows = computed(() => sessions.value.slice(0, 6))
+
+function formatPercent(value: number) {
+  return `${(Number(value) * 100).toFixed(1)}%`
+}
+
+function formatDuration(value: number) {
+  const totalSeconds = Math.floor(value / 1000)
+  const minutes = Math.floor(totalSeconds / 60)
+  const seconds = totalSeconds % 60
+  return `${minutes}m ${seconds}s`
+}
+
+async function loadSummary() {
+  if (!userStore.userId) {
+    return
+  }
+
   try {
-    const res: any = await getUserReport(userStore.userId)
+    const res = await getUserReport(userStore.userId)
     report.value = res.data
-  } catch { /* ignore */ }
+  } catch {
+    report.value = null
+  }
 }
 
 async function loadSessions() {
-  if (!userStore.userId) return
+  if (!userStore.userId) {
+    return
+  }
+
   try {
-    const res: any = await getSessionPage({
+    const res = await getSessionPage({
       userId: userStore.userId,
       pageNum: pageNum.value,
       pageSize: pageSize.value,
     })
-    sessions.value = res.data?.list || []
-    total.value = res.data?.total || 0
-  } catch { /* ignore */ }
+    sessions.value = res.data.list
+    total.value = res.data.total
+  } catch {
+    sessions.value = []
+    total.value = 0
+  }
 }
 
-function showSessionDetail(row: TrainingSession) {
-  selectedSession.value = row
-  detailVisible.value = true
+async function loadData() {
+  await Promise.all([loadSummary(), loadSessions()])
+}
+
+async function openSessionDetail(row: TrainingSession) {
+  try {
+    const res = await getSessionReport(row.id)
+    sessionDetail.value = res.data
+    detailVisible.value = true
+  } catch {
+    sessionDetail.value = null
+  }
 }
 
 onMounted(() => {
-  loadReport()
-  loadSessions()
+  void loadData()
 })
 </script>
 
 <style scoped>
-.report-stat {
-  text-align: center;
-  padding: 16px;
-}
-
-.stat-num {
-  font-size: 28px;
-  font-weight: bold;
-  color: #409eff;
-}
-
-.stat-text {
-  margin-top: 8px;
-  color: #909399;
-  font-size: 14px;
-}
-
-.pagination {
+.page-shell {
   display: flex;
-  justify-content: center;
-  margin-top: 16px;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.page-hero {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 20px;
+}
+
+.page-hero h1 {
+  margin: 12px 0 10px;
+  color: #f4f7ff;
+  font-size: 34px;
+}
+
+.page-hero p,
+.section-tip,
+.summary-label {
+  color: #8ba0bf;
+}
+
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.summary-card strong {
+  display: block;
+  margin-top: 18px;
+  color: #f4f7ff;
+  font-size: 32px;
+}
+
+.summary-card small {
+  display: block;
+  margin-top: 10px;
+  color: #8ba0bf;
+}
+
+.pagination-wrap {
+  margin-top: 18px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.detail-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+@media (max-width: 900px) {
+  .page-hero {
+    flex-direction: column;
+    align-items: flex-start;
+  }
 }
 </style>

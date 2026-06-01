@@ -1,16 +1,109 @@
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-}
-
-body {
-  font-family: 'Helvetica Neue', Helvetica, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', Arial, sans-serif;
+:root {
+  font-family: Inter, 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+  color: #dce7f7;
+  background: #060b16;
+  line-height: 1.5;
+  font-weight: 400;
+  color-scheme: dark;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
 #app {
-  width: 100%;
+  margin: 0;
+  min-width: 320px;
   min-height: 100vh;
+}
+
+body {
+  background:
+    radial-gradient(circle at top left, rgba(122, 149, 255, 0.18), transparent 26%),
+    radial-gradient(circle at bottom right, rgba(122, 255, 218, 0.12), transparent 30%),
+    #060b16;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+.el-card {
+  border: 1px solid rgba(138, 247, 255, 0.12) !important;
+  background: rgba(10, 18, 34, 0.88) !important;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.22) !important;
+}
+
+.el-card__header {
+  border-bottom-color: rgba(138, 247, 255, 0.1) !important;
+}
+
+.el-card__body,
+.el-card__header,
+.el-table,
+.el-table tr,
+.el-table th.el-table__cell,
+.el-table td.el-table__cell,
+.el-dialog,
+.el-drawer,
+.el-pagination,
+.el-form-item__label,
+.el-descriptions__label,
+.el-descriptions__content,
+.el-input__wrapper,
+.el-textarea__inner,
+.el-select__wrapper,
+.el-table__empty-text,
+.el-empty__description,
+.el-radio-button__inner,
+.el-alert__description {
+  color: #dce7f7;
+}
+
+.el-table,
+.el-table__expanded-cell,
+.el-table th.el-table__cell,
+.el-table tr,
+.el-table td.el-table__cell,
+.el-dialog,
+.el-drawer {
+  background: transparent !important;
+}
+
+.el-input__wrapper,
+.el-textarea__inner,
+.el-select__wrapper {
+  background: rgba(255, 255, 255, 0.04) !important;
+  box-shadow: 0 0 0 1px rgba(138, 247, 255, 0.08) inset !important;
+}
+
+.el-pagination button,
+.el-pager li {
+  background: rgba(255, 255, 255, 0.04) !important;
+}
+
+.el-descriptions {
+  --el-descriptions-table-border: rgba(138, 247, 255, 0.12);
+}
+
+.el-dialog {
+  border: 1px solid rgba(138, 247, 255, 0.14);
+}
+
+.enabled-row > td {
+  background: rgba(103, 245, 184, 0.08) !important;
 }

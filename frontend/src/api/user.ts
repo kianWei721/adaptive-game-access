@@ -1,4 +1,5 @@
-import request from './request'
+import type { CommonResult, User } from '../types'
+import request, { unwrapResponse } from './request'
 
 export function register(data: {
   username: string
@@ -7,22 +8,22 @@ export function register(data: {
   email?: string
   disabilityType?: string
 }) {
-  return request.post('/api/user/register', data)
+  return unwrapResponse(request.post<CommonResult<User>>('/api/user/register', data))
 }
 
 export function login(data: { username: string; password: string }) {
-  return request.post('/api/user/login', data)
+  return unwrapResponse(request.post<CommonResult<User>>('/api/user/login', data))
 }
 
 export function getCurrentUser(userId: number) {
-  return request.get('/api/user/current', { params: { userId } })
+  return unwrapResponse(request.get<CommonResult<User>>('/api/user/current', { params: { userId } }))
 }
 
 export function updateProfile(data: {
-  userId: number
   nickname?: string
   email?: string
   disabilityType?: string
+  userId: number
 }) {
-  return request.put('/api/user/profile-basic', data)
+  return unwrapResponse(request.put<CommonResult<null>>('/api/user/profile-basic', data))
 }

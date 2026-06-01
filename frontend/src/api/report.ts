@@ -1,9 +1,10 @@
-import request from './request'
+import type { CommonResult, SessionReport, UserReport } from '../types'
+import request, { unwrapResponse } from './request'
 
 export function getUserReport(userId: number) {
-  return request.get(`/api/report/user/${userId}`)
+  return unwrapResponse(request.get<CommonResult<UserReport>>(`/api/report/user/${userId}`))
 }
 
 export function getSessionReport(sessionId: number) {
-  return request.get(`/api/report/session/${sessionId}`)
+  return unwrapResponse(request.get<CommonResult<SessionReport>>(`/api/report/session/${sessionId}`))
 }

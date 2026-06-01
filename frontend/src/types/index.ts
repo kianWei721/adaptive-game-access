@@ -1,5 +1,3 @@
-// TypeScript 类型定义
-
 export interface CommonResult<T> {
   code: number
   message: string
